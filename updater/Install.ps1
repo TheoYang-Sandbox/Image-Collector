@@ -5,7 +5,7 @@ $required = @('manifest.json', 'content.js', 'background.js', 'library.js', 'lib
     'library.css', 'NOTICE.txt', 'icon16.png', 'icon48.png', 'icon128.png')
 $receipt = 'collector-build.json'
 
-function Assert-Collector([string]$Path) {
+function Assert-Collector([string]$Path, [switch]$AllowMissingManifest) {
     $root = Get-Item -LiteralPath $Path -Force
     if (!$root.PSIsContainer -or $root.Attributes -band [IO.FileAttributes]::ReparsePoint) {
         throw "Expected an ordinary extension folder at $Path"
@@ -17,9 +17,12 @@ function Assert-Collector([string]$Path) {
             throw "Unexpected item in extension folder. Check $($file.FullName)"
         }
     }
+    $missing = $AllowMissingManifest -and 'manifest.json' -cnotin $files.Name
     foreach ($name in $required) {
+        if ($missing -and $name -eq 'manifest.json') { continue }
         if ($name -cnotin $files.Name) { throw "Missing $name in $Path" }
     }
+    if ($missing) { return }
     $manifest = Get-Content -LiteralPath (Join-Path $Path 'manifest.json') -Raw | ConvertFrom-Json
     if ($manifest.name -cne 'Page Image Collector' -or $manifest.manifest_version -ne 3 -or
         $manifest.version -notmatch '^2\.' -or $manifest.key -or
@@ -116,14 +119,27 @@ function Install-Collector([string]$Path, [string]$Channel, $Build) {
     try {
         Expand-Collector $Build $stage
         if (Test-Path -LiteralPath $Path) {
-            Assert-Collector $Path
+            Assert-Collector $Path -AllowMissingManifest
             $current = Read-Receipt $Path
-            if ($current.channel -eq $Channel -and $current.sha256 -eq $Build.sha256) {
+            $manifest = Join-Path $Path 'manifest.json'
+            $missing = !(Test-Path -LiteralPath $manifest)
+            if ($current.sha256 -eq $Build.sha256) {
                 $changed = $required | Where-Object {
+                    if ($missing -and $_ -eq 'manifest.json') { return $false }
                     (Get-FileHash -LiteralPath (Join-Path $Path $_)).Hash -ne
                         (Get-FileHash -LiteralPath (Join-Path $stage $_)).Hash
                 }
-                if (!$changed) { return $false }
+                # Only repair a managed copy when every remaining file matches this build.
+                if (!$changed -and $missing) {
+                    [IO.File]::Copy((Join-Path $stage 'manifest.json'), $manifest)
+                    Assert-Collector $Path
+                    Write-Host 'Restored missing manifest.json.'
+                    $missing = $false
+                }
+                if (!$changed -and $current.channel -eq $Channel) { return $false }
+            }
+            if ($missing) {
+                throw "Cannot verify the incomplete build in $Path. Extract the full Image-Collector.zip into the original extension folder."
             }
         }
         Switch-Collector $Path $stage

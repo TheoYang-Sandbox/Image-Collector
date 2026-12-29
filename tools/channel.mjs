@@ -18,6 +18,7 @@ if (payload.length > 1024 * 1024) throw Error("Channel outgrew the updater proto
 const dir = "artifacts/channel";
 await mkdir(dir, { recursive: true });
 await writeFile(`${dir}/build.json`, payload);
+await writeFile(`${dir}/Image-Collector.zip`, zip);
 
 const files = {};
 for (const name of await readdir("updater")) {

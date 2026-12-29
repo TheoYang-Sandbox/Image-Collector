@@ -45,6 +45,7 @@ try {
         Assert-Collector $path
     }
 
+    $needsFolder = !(Test-Path -LiteralPath (Join-Path $path 'manifest.json'))
     if ($Rollback) {
         Restore-Collector $path
         Write-Host 'Restored the previous build and its channel.'
@@ -59,8 +60,14 @@ try {
         if ($installed) { Write-Host "Installed $Channel build $($build.commit.Substring(0, 8))." }
         else { Write-Host "Already up to date on $Channel." }
     }
-    Write-Host "Extension folder: $path"
-    Write-Host 'In chrome://extensions use Developer mode > Load unpacked once.'
+    Assert-Collector $path
+    Write-Host "Chrome extension folder (contains manifest.json): $path"
+    Write-Host 'In chrome://extensions use Developer mode > Load unpacked and select the folder above.'
+    Write-Host 'The updater folder contains scripts only. Chrome cannot load it.'
+    if ($needsFolder -and $env:OS -eq 'Windows_NT' -and !$env:CI) {
+        try { Invoke-Item -LiteralPath $path }
+        catch { Write-Warning "Open the folder manually: $path" }
+    }
     Write-Host 'For updates, click Reload on Page Image Collector and refresh any open source pages.'
     Write-Host 'Keep the same folder and Chrome profile. Do not remove the extension.'
 } finally { $lock.Dispose() }

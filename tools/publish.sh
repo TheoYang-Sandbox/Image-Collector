@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Publish only the two generated files, without checking out the build branch.
+# Publish only the channel packages, without checking out the build branch.
 set -euo pipefail
 case "$1" in
   development) source_branch=rebuild/v2 ;;
@@ -9,7 +9,7 @@ esac
 target="refs/heads/build/$1"
 head=$(git rev-parse HEAD)
 export GIT_INDEX_FILE="$(mktemp -d)/index"
-git add -f artifacts/channel/{build.json,Updater.zip}
+git add -f artifacts/channel/{build.json,Updater.zip,Image-Collector.zip}
 tree=$(git write-tree --prefix=artifacts/channel/)
 parent=()
 if [[ -n "$(git ls-remote origin "$target")" ]]; then

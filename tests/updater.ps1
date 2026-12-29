@@ -17,8 +17,24 @@ $build = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '../artifacts/ch
 $channel = $build.channel
 $other = if ($channel -eq 'stable') { 'development' } else { 'stable' }
 try {
+    $manual = Join-Path $root 'Manual'
+    $directZip = Join-Path $PSScriptRoot '../artifacts/channel/Image-Collector.zip'
+    if ((Get-FileHash -LiteralPath $directZip).Hash -ne $build.sha256) { throw 'Manual ZIP mismatch' }
+    [IO.Compression.ZipFile]::ExtractToDirectory($directZip, $manual)
+    Assert-Collector $manual
+    Remove-Item -LiteralPath (Join-Path $manual 'manifest.json')
+    Expect-Failure { Install-Collector $manual $channel $build } 'incomplete build'
     if ((Get-CollectorChannel $path) -ne "development") { throw "Missing beta default" }
     if (!(Install-Collector $path $channel $build)) { throw 'First install failed' }
+    $manifest = Join-Path $path 'manifest.json'
+    Remove-Item -LiteralPath $manifest
+    $scriptFile = Join-Path $path 'content.js'
+    Add-Content -LiteralPath $scriptFile -Value '// Modified'
+    Expect-Failure { Install-Collector $path $channel $build } 'incomplete build'
+    if (Test-Path -LiteralPath $manifest) { throw 'Repaired a mismatched installation' }
+    Copy-Item -LiteralPath (Join-Path $manual 'content.js') -Destination $scriptFile -Force
+    [void](Install-Collector $path $channel $build)
+    Assert-Collector $path
     if (Install-Collector $path $channel $build) { throw 'Unexpected reinstall' }
     if (Test-Path -LiteralPath "$path.pic-previous") { throw 'Unexpected backup' }
     Expect-Failure { Install-Collector $path $other $build } 'metadata'
