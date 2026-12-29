@@ -2,7 +2,16 @@
 
 Chrome extension for collecting images from a finite, mostly static page. Use the in-page overlay to mark a range, compare capture methods and collect images. Review and export local copies from the Library.
 
-## Install the 2.0 beta
+## Windows updater for the 2.0 beta
+
+1. [Download Updater.zip](https://github.com/TheoYang-Sandbox/Image-Collector/blob/build/development/Updater.zip?raw=true) while signed into GitHub. Review the scripts in [updater](updater/). If Windows blocks the unsigned files, use **Properties → Unblock** on the trusted ZIP before extracting it. Keep the extracted updater separate from the extension.
+2. Open **Update.bat** for a new install. If you already loaded the unpacked 2.x beta, open **Use existing folder.bat** instead and enter the exact extension directory. Use a dedicated folder without extra files. The updater offers GitHub CLI installation via winget and browser sign-in for private repository access.
+3. For a new install, go to `chrome://extensions`, enable Developer mode and **Load unpacked** from `%LOCALAPPDATA%\Page Image Collector\Extension`. Pin the extension. Chrome stores collections and settings by extension ID and profile. Keep the same path, installation and browser profile.
+4. For later builds, finish any capture, close Library, open **Update.bat**, then click **Reload** on the extension and refresh open source pages. No Node.js or repository checkout is needed on the Windows machine.
+
+**Development.bat** (default channel) follows tested beta builds from `rebuild/v2`. **Stable.bat** switches after the first `main` build is published. A failed download leaves the current build in place. **Rollback.bat** swaps the current and previous files offline, including their channel selection. It cannot reverse browser database migrations. Export important collections separately.
+
+## Manual install
 
 1. Extract the extension ZIP into its own folder. If working from source, build it and use `dist/`.
 2. Open `chrome://extensions`, enable Developer mode and choose **Load unpacked**. Select the folder containing `manifest.json`.
@@ -61,6 +70,12 @@ Use Node 22.14+ and npm. Run `npm ci`, then `npm run build`. Use `npm run format
 | `src/storage`, `src/library.ts` | Versioned records, atomic checkpoints, review and export |
 
 Add a method to the labels, strategy registry and tests. Keep the assessment path free of persistence. Make schema changes through IndexedDB version upgrades. Tests cover real rendering, decoding, storage and export using bridged Chrome APIs. Before a stable release test the unpacked extension in Chrome, including host and archive permissions, screenshots, worker restarts, and export after closing the source tab.
+
+## Publishing updates
+
+The [workflow](.github/workflows/collector.yml) checks lint, core tests, packaging and Windows PowerShell install/rollback tests. A separate job with contents write access publishes only `build.json` and `Updater.zip` to `build/development` or `build/stable`. These branches are the updater's trust boundary. Limit write access to trusted maintainers. SHA-256 checks transfer integrity. The updater never executes the downloaded extension or replaces its own scripts.
+
+To reproduce the development package from a clean checkout after `npm ci`, run `npm run package`, `node tools/channel.mjs development`, then `powershell -NoProfile -File tests/updater.ps1` (or use `pwsh`). Maintainers can publish a verified build from the latest pushed commit with `bash tools/publish.sh development`. Use `stable` for main. Keep the extension file list in `updater/Install.ps1` in sync with packaging. Changes to the updater itself require a fresh updater download.
 
 ## Changes in 2.0 beta 1
 

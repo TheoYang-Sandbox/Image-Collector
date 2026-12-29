@@ -8,8 +8,8 @@
  },
  "scripts": {
   "build": "tsc --noEmit && node build.mjs",
-  "lint": "biome check src tests build.mjs",
-  "format": "biome check --write src tests build.mjs",
+  "lint": "biome check src tests build.mjs tools/channel.mjs",
+  "format": "biome check --write src tests build.mjs tools/channel.mjs",
   "test": "npm run build && node --test tests/*.test.mjs",
   "package": "npm run build && node build.mjs --zip"
  },

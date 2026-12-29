@@ -31,5 +31,5 @@ if (process.argv.includes("--zip")) {
   ]) {
     entries[name] = new Uint8Array(await readFile(`dist/${name}`));
   }
-  await writeFile("image-collector.zip", zipSync(entries));
+  await writeFile("image-collector.zip", zipSync(entries, { mtime: new Date(2020, 0, 1) }));
 }
