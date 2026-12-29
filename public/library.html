@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Library · Page Image Collector</title>
+<link rel="icon" href="icon48.png">
+<link rel="stylesheet" href="library.css">
+<script defer src="library.js"></script>
+</head>
+<body>
+<aside>
+ <div class="brand"><img src="icon48.png" alt="" width="33" height="33">Image Collector</div>
+ <div class="aside-heading">Collections<button id="create" title="New collection" aria-label="New collection">＋</button></div>
+ <nav></nav>
+ <div class="local"><span></span>Stored in this browser</div>
+ <details><summary>Page archive access</summary><p>Allow the optional MHTML method to inspect a temporary archive of the current tab. The archive can contain private page content. Only matching image files are kept on capture.</p><button id="permission">Enable archives</button></details>
+</aside>
+<main>
+ <header>
+ <div><div class="eyebrow">Image library</div><h1></h1><p id="stats"></p></div>
+ <div class="buttons"><button id="manage" aria-label="Manage collection">Manage</button><button class="primary" id="download">Export ZIP</button></div>
+ </header>
+ <p id="status" role="status"></p>
+ <section class="filters" aria-label="Library controls">
+ <input id="search" type="search" placeholder="Search images…" aria-label="Search images">
+ <select id="runs" aria-label="Source page"></select>
+ <select id="view" aria-label="Show"><option value="included">Included</option><option value="all">All entries</option><option value="removed">Removed</option><option value="missing">Unresolved</option></select>
+ <button id="collapse" aria-pressed="false">Collapse duplicates</button>
+ </section>
+ <section class="tools"><span id="matches"></span><button id="all">Select matching</button><button id="clear">Clear</button><button id="exclude">Remove</button><button id="restore">Restore</button><button id="log">Save log</button></section>
+ <div id="empty" hidden><img src="icon128.png" width="56" height="56" alt=""><h2></h2><p></p></div>
+ <div id="grid"></div><button hidden id="more">Show more</button>
+</main>
+<dialog id="editor">
+ <form><h2></h2><label>Collection name<input name="name" maxlength="96" required></label>
+ <div class="buttons"><button type="button" id="delete">Delete</button><button type="button" id="cancel">Cancel</button><button class="primary">Save</button></div></form>
+</dialog>
+<dialog id="preview"><button id="close" aria-label="Close preview">✕</button><div id="photo"></div><h2></h2><p></p><a target="_blank" rel="noreferrer">Open source page ↗</a></dialog>
+</body></html>
