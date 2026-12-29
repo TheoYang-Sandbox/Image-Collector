@@ -79,6 +79,7 @@ export async function checkpoint(
   id: string,
   attempts: string[],
   result?: { blob: Blob; details: Details },
+  reuse?: string,
 ) {
   const hash = result ? await digest(result.blob) : undefined;
   const tx = (await database()).transaction(["assets", "entries", "runs"], "readwrite");
@@ -89,7 +90,14 @@ export async function checkpoint(
     throw Error("This capture is no longer available.");
   if (row.asset) return;
   row.attempts = attempts;
-  if (result && hash) {
+  if (reuse) {
+    const previous = await rows.get(reuse);
+    if (!previous?.asset || previous.run !== row.run || previous.url !== row.url)
+      throw Error("Cannot reuse this saved item.");
+    row.asset = previous.asset;
+    row.details = previous.details;
+    delete row.error;
+  } else if (result && hash) {
     if (!(await assets.getKey(hash))) await assets.add({ hash, blob: result.blob });
     row.asset = hash;
     row.details = result.details;

@@ -111,6 +111,9 @@ export async function run(config: Config) {
     const todo = jobs.filter(
       (j) => (testSize || !saved.has(j.item.id)) && strategy.applies(j.item),
     );
+    // Reuse verified URL resources within this run only. Rendered crops remain per-element.
+    const reusable = !testSize && ["original", "cache", "archive", "inline"].includes(method);
+    const copies = new Map<string, string>();
     const group = todo.map((j) => j.item);
     const score: Score = {
       method,
@@ -128,10 +131,17 @@ export async function run(config: Config) {
         `${testSize ? "Assessing" : recovery ? "Recovering" : "Capturing"} · ${labels[method]} · ${index + 1} / ${todo.length}`,
       );
       if (profile.highlight) config.focus(item);
+      const reuse = copies.get(item.url);
+      if (reuse) {
+        await rpc("save", { id: job.id, reuse, attempts });
+        saved.add(item.id);
+        config.outcome(item, true);
+        continue;
+      }
       const start = performance.now();
       let verified: Awaited<ReturnType<typeof verify>> | undefined;
       try {
-        const blob = await strategy.get(item, { shots, group, token });
+        const blob = await strategy.get(item, { shots, group, token, signal });
         verified = await verify(blob);
       } catch (e) {
         score.error = message(e).slice(0, 180);
@@ -149,6 +159,7 @@ export async function run(config: Config) {
         }
       } else {
         await rpc("save", { id: job.id, data, details: { method, ...dimensions }, attempts });
+        if (reusable) copies.set(item.url, job.id);
         config.outcome(item, true);
       }
       if (dimensions.warning) score.warning++;

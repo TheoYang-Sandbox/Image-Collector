@@ -88,7 +88,15 @@ export class Screens {
   }
   async crop(item: Candidate, group: Candidate[] = [], area?: DOMRect) {
     const el = item.el;
-    if (!area && !fits(bounds(el))) {
+    let center = !fits(bounds(el));
+    if (!center && !area) {
+      try {
+        guard(el, bounds(el));
+      } catch {
+        center = true;
+      }
+    }
+    if (!area && center) {
       this.reset();
       el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
       await settle(this.signal);

@@ -314,7 +314,7 @@ out.onclick = guard(async () => {
 search.oninput = filter;
 runs.onchange = filter;
 view.onchange = filter;
-const permission:chrome.permissions.Permissions = { permissions: ["pageCapture"] };
+const permission: chrome.permissions.Permissions = { permissions: ["pageCapture"] };
 async function permissions() {
   const allowed = await chrome.permissions.contains(permission);
   get("permission").textContent = allowed ? "Disable archives" : "Enable archives";

@@ -162,6 +162,20 @@ function openOverlay() {
       );
   }
   get("scan").onclick = () => void task(scan);
+  // The Library can add, rename and delete collections in another tab.
+  window.addEventListener(
+    "focus",
+    async () => {
+      if (job || life.signal.aborted) return;
+      try {
+        const info = await rpc("init", {});
+        if (!job) load(info.folders, folders.value || info.last);
+      } catch (e) {
+        status(message(e));
+      }
+    },
+    { signal: life.signal },
+  );
   for (const mode of ["assess", "capture", "retry"] as const)
     get(mode).onclick = () => void task(() => start(mode));
   get("library").onclick = () =>
@@ -193,7 +207,13 @@ function openOverlay() {
   }
   get("settings").onclick = async () => {
     if (!get("drawer").hidden) return hide();
-    archive = (await rpc("init", {})).archive;
+    try {
+      archive = (await rpc("init", {})).archive;
+    } catch (e) {
+      status(message(e));
+      return;
+    }
+    if (!archive && !profile.disabled.includes("archive")) profile.disabled.push("archive");
     settings();
   };
   get("hide").onclick = hide;

@@ -7,7 +7,10 @@ type Operations = {
   profile: [{ settings: Profile }, undefined];
   begin: [{ collection: string; items: Source[]; title: string }, string[]];
   recover: [{ collection: string }, Entry[]];
-  save: [{ id: string; data?: string; details?: Details; attempts: string[] }, undefined];
+  save: [
+    { id: string; data?: string; reuse?: string; details?: Details; attempts: string[] },
+    undefined,
+  ];
   original: [{ url: string }, string];
   screen: [{ view: { w: number; h: number; x: number; y: number; url: string } }, string];
   archive: [{ token: string; url: string }, string];

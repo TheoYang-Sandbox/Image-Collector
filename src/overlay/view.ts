@@ -20,7 +20,7 @@ export function mount() {
  <header class="panel">
   <strong><svg width="26" height="26" viewBox="0 0 32 32"><title>Image Collector</title><rect width="32" height="32" rx="8" fill="#6656fa"/><path d="M6 12V6H12 M20 6H26V12 M26 20V26H20 M12 26H6V20" fill="none" stroke="#fff" stroke-width="2"/><path d="M8 22L14 13L18 19L21 16L24 22Z" fill="#fff"/><circle cx="20" cy="11" r="2" fill="#a4ffcf"/></svg> Collector</strong>
   <nav><button id="scan">Scan page</button><button id="range">Range</button><button id="select">Select</button><button id="container">Container</button><button id="area">Area</button></nav>
-  <button id="settings">Strategies</button><button id="library">Library ↗</button>
+  <button id="settings">Strategies</button><button id="library">Library</button>
   <button id="close" aria-label="Close overlay">✕</button>
  </header>
  <aside class="panel" id="drawer" hidden>
@@ -69,7 +69,7 @@ export function showMethods(view: View, profile: Profile, archive: boolean) {
       row.append(label);
       for (const d of [-1, 1]) {
         const b = document.createElement("button");
-        b.textContent = d < 0 ? "↑" : "↓";
+        b.textContent = d < 0 ? "Up" : "Down";
         b.ariaLabel = (d < 0 ? "Raise " : "Lower ") + labels[m];
         b.disabled = !profile.order[i + d];
         b.onclick = () => {

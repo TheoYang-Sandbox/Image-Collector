@@ -34,6 +34,28 @@ export class Scope {
   ) {
     const { get } = view;
     const surface = get("surface");
+    surface.addEventListener(
+      "wheel",
+      (e) => {
+        if (e.ctrlKey || this.mode === "area") return;
+        for (const p of ancestors(this.under(e))) {
+          if (p === document.scrollingElement) break;
+          if (
+            p.scrollHeight <= p.clientHeight ||
+            !/auto|scroll/.test(getComputedStyle(p).overflowY)
+          )
+            continue;
+          const y = p.scrollTop;
+          p.scrollTop += e.deltaY * (e.deltaMode === 1 ? 16 : 1);
+          if (p.scrollTop !== y) {
+            e.preventDefault();
+            this.refresh();
+            break;
+          }
+        }
+      },
+      { passive: false },
+    );
     for (const name of tools)
       get(name).onclick = () => this.tool(name === this.mode ? undefined : name);
     get("clear").onclick = () => this.clear();
@@ -129,7 +151,7 @@ export class Scope {
       })
       .slice(-1);
   }
-  private under(e: PointerEvent) {
+  private under(e: MouseEvent) {
     const { host } = this.view;
     host.style.setProperty("visibility", "hidden", "important");
     const el = hit(e.clientX, e.clientY);
@@ -198,7 +220,7 @@ export class Scope {
     this.repaint();
   }
   repaint = () => {
-    if (this.frame) return;
+    if (this.frame || !this.view.host.isConnected) return;
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;
       const { get } = this.view;

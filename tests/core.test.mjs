@@ -31,3 +31,42 @@ test("collapse only exact assets and never mutate source rows", () => {
     [9],
   );
 });
+
+test("MHTML parsing keeps image payloads and ignores text and unsupported encodings", async () => {
+  const { build } = await import("esbuild");
+  const bundle = await build({
+    entryPoints: ["src/capture/archive.ts"],
+    format: "esm",
+    bundle: true,
+    write: false,
+  });
+  const { imageParts } = await import(
+    `data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].contents).toString("base64")}`
+  );
+  const fixture = [
+    'Content-Type: multipart/related; boundary="abc"',
+    "--abc",
+    "Content-Type: text/html",
+    "Content-Location: https://sample.test/",
+    "",
+    "Private content",
+    "--abc",
+    "Content-Type: image/png",
+    "Content-Transfer-Encoding: base64",
+    "Content-Location: https://sample.test/x",
+    "",
+    "YWJj",
+    "ZGVm",
+    "--abc",
+    "Content-Type: image/webp",
+    "Content-Transfer-Encoding: quoted-printable",
+    "Content-Location: https://sample.test/y",
+    "",
+    "invalid",
+    "--abc--",
+  ].join("\r\n");
+  assert.deepEqual(
+    [...imageParts(fixture)],
+    [["https://sample.test/x", "data:image/png;base64,YWJjZGVm"]],
+  );
+});

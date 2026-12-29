@@ -90,6 +90,10 @@ export async function settle(signal: AbortSignal) {
   // Wait for a quiet period. A perpetually updating counter must not block the scan.
   let changed = performance.now();
   const start = changed;
+  const resizing = new ResizeObserver(() => {
+    changed = performance.now();
+  });
+  resizing.observe(document.body || document.documentElement);
   const observer = new MutationObserver(() => {
     changed = performance.now();
   });
@@ -106,5 +110,6 @@ export async function settle(signal: AbortSignal) {
     } while (performance.now() - changed < 115 && performance.now() - start < 1000);
   } finally {
     observer.disconnect();
+    resizing.disconnect();
   }
 }

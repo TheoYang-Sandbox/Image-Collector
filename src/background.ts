@@ -93,7 +93,7 @@ async function handle(req: Request, sender: chrome.runtime.MessageSender) {
         req.data && req.details
           ? { blob: await readImage(req.data), details: req.details }
           : undefined;
-      return checkpoint(page, req.id, req.attempts, result);
+      return checkpoint(page, req.id, req.attempts, result, req.reuse);
     }
     case "original": {
       const u = new URL(req.url);

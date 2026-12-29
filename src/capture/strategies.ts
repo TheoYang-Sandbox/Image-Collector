@@ -3,7 +3,7 @@ import { rpc } from "../core/rpc";
 import { bitmapCanvas, dataURL, png, readImage } from "./bytes";
 import { checkSource, type Screens } from "./screen";
 
-type Context = { shots: Screens; group: Candidate[]; token: string };
+type Context = { shots: Screens; group: Candidate[]; token: string; signal: AbortSignal };
 type Strategy = {
   applies: (c: Candidate) => boolean;
   get: (c: Candidate, ctx: Context) => Promise<Blob>;
@@ -33,9 +33,10 @@ export const registry: Record<Method, Strategy> = {
   canvas: { applies: (c) => c.kind === "Canvas", get: (c) => png(c.el as HTMLCanvasElement) },
   largest: {
     applies: (c) => c.alternates.some((url) => /^https?:/.test(url)),
-    get: async (c) => {
+    get: async (c, ctx) => {
       const img = c.el as HTMLImageElement;
       for (const url of c.alternates.filter((url) => /^https?:/.test(url))) {
+        ctx.signal.throwIfAborted();
         try {
           const blob = await remote(url);
           const { width, height } = await verify(blob);

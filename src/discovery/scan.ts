@@ -28,21 +28,24 @@ export function sources(el: Element) {
   }
   if (el.localName === "img" || (el.localName === "input" && el.getAttribute("type") === "image")) {
     const image = el as HTMLImageElement;
-    const opts = [el];
+    const opts: Element[] = [];
     if (el.parentElement?.localName === "picture")
       opts.push(...el.parentElement.querySelectorAll("source"));
+    opts.push(el);
     const variants = opts
       .filter(
         (node) => !node.getAttribute("media") || matchMedia(node.getAttribute("media")!).matches,
       )
       .flatMap((node) =>
         ["srcset", "data-srcset", "data-lazy-srcset", "data-original-srcset"].flatMap((key) =>
-          [...(node.getAttribute(key) || "").matchAll(/(?:^|,\s*)([^\s,]+)\s+([\d.]+)(w|x)/g)].map(
-            (m) => ({
-              src: resolve(m[1], el),
-              size: Number(m[2]) * (m[3] === "x" ? image.width : 1),
-            }),
-          ),
+          [
+            ...(node.getAttribute(key) || "").matchAll(
+              /(?:^|,)\s*([^\s,]+)(?:\s+([\d.]+)(w|x))?\s*(?=,|$)/g,
+            ),
+          ].map((m) => ({
+            src: resolve(m[1], el),
+            size: Number(m[2] || 1) * (m[3] === "w" ? 1 : image.width),
+          })),
         ),
       )
       .sort((a, b) => b.size - a.size)
@@ -117,7 +120,7 @@ async function sweep(root: Element, up: boolean, signal: AbortSignal, status: St
 }
 export async function discover(host: Element, signal: AbortSignal, status: Status) {
   const restore = rememberScroll(host);
-  const doc = document.scrollingElement!;
+  const doc = document.scrollingElement || document.documentElement;
   try {
     await sweep(doc, false, signal, status);
     const seen = new Set<Element>([doc]);
