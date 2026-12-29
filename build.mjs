@@ -16,7 +16,7 @@ await build({
 if (process.argv.includes("--zip")) {
   const entries = {};
   for (const name of [...(await readdir("public")), "background.js", "library.js", "content.js"]) {
-    entries[name] = new Uint8Array(await readFile("dist/" + name));
+    entries[name] = new Uint8Array(await readFile(`dist/${name}`));
   }
   await writeFile("image-collector.zip", zipSync(entries));
 }

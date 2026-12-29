@@ -1,0 +1,283 @@
+input {
+  accent-color: #887aff;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none;
+}
+:host {
+  font:
+    14px / 1.45 system-ui,
+    sans-serif;
+}
+.panel,
+.flag,
+.mark {
+  font:
+    13px / 1.45 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  color: #f7f8ff;
+}
+.panel {
+  position: fixed;
+  pointer-events: auto;
+  max-width: calc(100vw - 24px);
+  padding: 10px;
+  background: #171b28f7;
+  border: 1px solid #ffffff27;
+  border-radius: 17px;
+  box-shadow:
+    0 10px 35px #03082144,
+    0 1px 4px #0002;
+  backdrop-filter: blur(15px);
+}
+header,
+footer {
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+}
+header,
+nav,
+strong,
+.row,
+form,
+.score,
+label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+header {
+  top: 14px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+strong {
+  gap: 9px;
+  font-size: 15px;
+  letter-spacing: -0.35px;
+  margin: 0 10px 0 3px;
+}
+nav {
+  border-inline: 1px solid #ffffff28;
+  padding: 0 8px;
+  flex-wrap: wrap;
+}
+footer {
+  bottom: 16px;
+  min-width: min(620px, 94vw);
+  padding: 12px 16px;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  border: 0;
+}
+button,
+select,
+input:not([type]) {
+  background: #303544;
+  min-height: 34px;
+  padding: 7px 11px;
+  border-radius: 9px;
+  cursor: pointer;
+  font-weight: 550;
+}
+header button,
+.method button,
+#clear {
+  background: transparent;
+}
+button:hover,
+select:hover,
+button[aria-pressed="true"] {
+  background: #444e65;
+}
+button[aria-pressed="true"] {
+  color: #bcb7ff;
+  outline: 1px solid #8176ff;
+}
+button:disabled {
+  opacity: 0.37;
+  cursor: default;
+}
+.primary {
+  background: #6557ed;
+  color: white;
+  padding-inline: 19px;
+}
+.primary:hover {
+  background: #7e71ff;
+}
+#stop {
+  background: #9e3538;
+  margin-top: 9px;
+}
+.row,
+form {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+#status {
+  color: #d0d6e5;
+  max-width: min(575px, 76vw);
+  overflow-wrap: anywhere;
+}
+#counts {
+  flex: 1;
+  text-align: center;
+  color: #bfc4da;
+  padding: 0 6px;
+}
+#actions,
+form {
+  margin-top: 10px;
+}
+#folders {
+  max-width: 180px;
+}
+aside {
+  top: 85px;
+  right: 15px;
+  width: 360px;
+  max-height: calc(100vh - 218px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  z-index: 2;
+  padding: 17px;
+}
+h2 {
+  font-size: 16px;
+  margin: 0;
+}
+p,
+small {
+  display: block;
+  color: #b6bfd5;
+  overflow-wrap: anywhere;
+}
+label {
+  flex: 1;
+  cursor: pointer;
+}
+input:not([type]) {
+  flex: 1;
+}
+.method,
+.score {
+  border-bottom: 1px solid #ffffff15;
+  gap: 1px;
+  margin: 0;
+}
+aside > .row {
+  margin: 10px 0;
+}
+.score {
+  justify-content: space-between;
+  padding: 10px 0;
+  gap: 12px;
+}
+.score img {
+  width: 54px;
+  height: 48px;
+  object-fit: contain;
+  border-radius: 6px;
+}
+#surface,
+.shade,
+#guide,
+.flag {
+  position: fixed;
+  inset: 0;
+}
+#surface {
+  pointer-events: auto;
+  cursor: crosshair;
+}
+.shade {
+  background: #11152a73;
+  bottom: auto;
+}
+#guide,
+.flag {
+  height: 2px;
+  bottom: auto;
+  background: #7766fa;
+}
+.flag {
+  --color: #59e3ae;
+  background: var(--color);
+}
+#end {
+  --color: #ff8379;
+}
+.flag button {
+  pointer-events: auto;
+  background: var(--color);
+  color: #111827;
+  position: absolute;
+  cursor: ns-resize;
+  left: 14px;
+  top: -16px;
+  touch-action: none;
+}
+.flag button::after {
+  content: " ⠿";
+}
+.mark,
+#ghost {
+  position: fixed;
+  outline: 2px solid #756afa;
+  outline-offset: -2px;
+  background: #6555ef0c;
+}
+.mark.saved {
+  outline-color: #23d088;
+}
+.mark.error {
+  outline-color: #f76861;
+}
+.mark.skip {
+  background: #1716267a;
+  outline-color: #94a3b8;
+}
+.mark.active,
+#ghost {
+  outline: 3px solid #5c50ff;
+  box-shadow: 0 0 0 2px #fff;
+}
+.mark:before {
+  content: attr(data-order);
+  background: #171829db;
+  padding: 2px 6px;
+  border-radius: 0 0 5px;
+  color: white;
+  font-size: 11px;
+}
+@media (max-width: 760px) {
+  header {
+    gap: 3px;
+  }
+  nav {
+    border: none;
+  }
+  button,
+  select {
+    font-size: 12px;
+    padding-inline: 7px;
+  }
+  aside {
+    top: 8px;
+    max-height: 90vh;
+  }
+  footer {
+    bottom: 6px;
+  }
+}

@@ -78,7 +78,7 @@ export function sources(el: Element) {
     ]) {
       const value = style.getPropertyValue(property);
       for (const match of value.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)/gi)) {
-        add("CSS " + property + (pseudo || ""), match[1] ?? match[2] ?? match[3]);
+        add(`CSS ${property}${pseudo || ""}`, match[1] ?? match[2] ?? match[3]);
       }
     }
   }

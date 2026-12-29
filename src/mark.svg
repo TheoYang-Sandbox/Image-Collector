@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<title>Page Image Collector</title>
 <rect width="128" height="128" rx="29" fill="#5147ed"/>
 <path d="M23 48 V23 H48 M80 23 H105 V48 M105 80 V105 H80 M48 105 H23 V80" stroke="white" fill="none" stroke-linejoin="round" stroke-width="9"/>
 <path d="M34 86 L56 53 L72 75 L81 62 L95 86Z" fill="#fff"/>

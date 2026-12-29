@@ -97,7 +97,7 @@ export function sample<T extends { kind: string; url: string }>(items: T[], n: n
   const steps = Math.max(2, Math.floor(n / 2));
   for (let i = 0; i < steps; i++) choose(items[Math.round((i * (items.length - 1)) / (steps - 1))]);
   for (const v of items) {
-    const key = v.kind + "|" + v.url.split("/", 3)[2]?.slice(0, 128);
+    const key = `${v.kind}|${v.url.split("/", 3)[2]?.slice(0, 128)}`;
     if (!groups.has(key)) {
       groups.add(key);
       choose(v);
