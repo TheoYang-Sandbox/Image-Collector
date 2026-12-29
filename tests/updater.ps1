@@ -17,6 +17,7 @@ $build = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '../artifacts/ch
 $channel = $build.channel
 $other = if ($channel -eq 'stable') { 'development' } else { 'stable' }
 try {
+    if ((Get-CollectorChannel $path) -ne "development") { throw "Missing beta default" }
     if (!(Install-Collector $path $channel $build)) { throw 'First install failed' }
     if (Install-Collector $path $channel $build) { throw 'Unexpected reinstall' }
     if (Test-Path -LiteralPath "$path.pic-previous") { throw 'Unexpected backup' }
@@ -36,7 +37,7 @@ try {
     $next = $build.PSObject.Copy()
     $next.channel = $other
     [void](Install-Collector $path $other $next)
-    if ((Read-Receipt $path).channel -ne $other) { throw 'Channel switch failed' }
+    if ((Get-CollectorChannel $path) -ne $other) { throw 'Channel switch failed' }
     Restore-Collector $path
     if ((Read-Receipt $path).channel -ne $channel) { throw 'Rollback failed' }
     if ((Read-Receipt "$path.pic-previous").channel -ne $other) { throw 'Backup lost' }
@@ -55,6 +56,28 @@ try {
     Restore-Collector $path
     Assert-Collector $path
     if (Read-Receipt $path) { throw 'Original unpacked beta not restored' }
+    # Run the actual first-launch path on Windows without credentials or network access.
+    if ($env:OS -eq 'Windows_NT') {
+        $oldLocal = $env:LOCALAPPDATA
+        $oldPath = $env:PATH
+        try {
+            $env:LOCALAPPDATA = $root
+            $env:PATH = "$root;$oldPath"
+            $build.channel = 'development'
+            $build | ConvertTo-Json -Compress | Set-Content -Encoding Ascii (Join-Path $root 'build.json')
+            @'
+@echo off
+if "%1"=="auth" exit /b 0
+if not "%1"=="api" exit /b 1
+type "%~dp0build.json"
+'@ | Set-Content -Encoding Ascii (Join-Path $root 'gh.cmd')
+            & (Join-Path $PSScriptRoot '../updater/Update.ps1')
+            Assert-Collector (Join-Path $root 'Page Image Collector/Extension')
+        } finally {
+            $env:LOCALAPPDATA = $oldLocal
+            $env:PATH = $oldPath
+        }
+    }
     Write-Host 'Collector updater tests passed.'
 } finally {
     if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force }

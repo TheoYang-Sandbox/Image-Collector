@@ -37,6 +37,12 @@ function Read-Receipt([string]$Path) {
     }
 }
 
+function Get-CollectorChannel([string]$Path) {
+    $current = Read-Receipt $Path
+    if ($current) { return $current.channel }
+    return "development"
+}
+
 function Expand-Collector($Build, [string]$Stage) {
     $data = [Convert]::FromBase64String($Build.zip)
     $hash = [Security.Cryptography.SHA256]::Create()

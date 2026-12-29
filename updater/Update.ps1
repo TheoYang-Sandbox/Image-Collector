@@ -52,8 +52,7 @@ try {
         if (!(Test-Path -LiteralPath $path) -and (Test-Path -LiteralPath "$path.pic-previous")) {
             throw 'An interrupted update was found. Run Rollback.bat first.'
         }
-        if (!$Channel) { $Channel = (Read-Receipt $path).channel }
-        if (!$Channel) { $Channel = 'development' }
+        if (!$Channel) { $Channel = Get-CollectorChannel $path }
         $build = Get-CollectorBuild $Channel.ToLowerInvariant()
         $installed = Install-Collector $path $Channel.ToLowerInvariant() $build
         if ($Adopt) { Set-Content -LiteralPath $config -Value $path -Encoding UTF8 }
