@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Page Image Collector",
+  "version": "2.0.0.1",
+  "version_name": "2.0.0 beta 1",
+  "description": "Mark a range, compare capture methods and save images in local collections.",
+  "minimum_chrome_version": "120",
+  "permissions": ["activeTab", "scripting", "storage", "unlimitedStorage"],
+  "optional_permissions": ["pageCapture"],
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "background": {"service_worker": "background.js"},
+  "action": {"default_title": "Open Page Image Collector"},
+  "options_ui": {"page": "library.html", "open_in_tab": true},
+  "icons": {"16":"icon16.png","48":"icon48.png","128":"icon128.png"}
+}
