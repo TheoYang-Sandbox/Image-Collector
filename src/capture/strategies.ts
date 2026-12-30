@@ -2,6 +2,7 @@ import { type Candidate, limits, type Method } from "../core/model";
 import { rpc } from "../core/rpc";
 import { bitmapCanvas, dataURL, png, readImage } from "./bytes";
 import { checkSource, type Screens } from "./screen";
+import { needsTiles } from "./tiles";
 
 type Context = { shots: Screens; group: Candidate[]; token: string; signal: AbortSignal };
 type Strategy = {
@@ -85,10 +86,7 @@ export const registry: Record<Method, Strategy> = {
     get: (c, ctx) => ctx.shots.crop(c, ctx.group),
   },
   tiles: {
-    applies: (c) => {
-      const r = c.el.getBoundingClientRect();
-      return r.width > innerWidth || r.height > innerHeight;
-    },
+    applies: (c) => needsTiles(c.el),
     get: (c, ctx) => ctx.shots.stitch(c),
   },
 };

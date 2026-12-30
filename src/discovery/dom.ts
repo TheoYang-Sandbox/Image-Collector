@@ -67,7 +67,12 @@ export function scrollable(el: Element) {
 export function rememberScroll(host: Element) {
   const positions = [...elements(document, host)]
     .filter(
-      (el) => el.scrollTop || el.scrollLeft || scrollable(el) || el === document.scrollingElement,
+      (el) =>
+        el.scrollTop ||
+        el.scrollLeft ||
+        el.scrollWidth > el.clientWidth ||
+        el.scrollHeight > el.clientHeight ||
+        el === document.scrollingElement,
     )
     .map((el) => ({ el, top: el.scrollTop, left: el.scrollLeft }));
   return () => {

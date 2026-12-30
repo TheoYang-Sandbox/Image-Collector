@@ -2,6 +2,7 @@ import type { Candidate } from "../core/model";
 import { rpc } from "../core/rpc";
 import { ancestors, bounds, hit, parent, sameBox, settle, sleep, viewport } from "../discovery/dom";
 import { bitmapCanvas, png } from "./bytes";
+import { layoutBox, revealTile, visibleBox } from "./tiles";
 export type Hide = (hidden: boolean) => void;
 function guard(el: Element, r: DOMRect, area = false) {
   if (area) return;
@@ -10,19 +11,14 @@ function guard(el: Element, r: DOMRect, area = false) {
   const chain = [...ancestors(parent(el))];
   if ([el, ...chain].some((n) => getComputedStyle(n).opacity === "0"))
     throw Error("Invisible target");
-  for (const a of chain) {
-    if (a === document.scrollingElement) continue;
-    if (/auto|scroll|hidden|clip/.test(getComputedStyle(a).overflow) || a.localName === "iframe") {
-      const b = bounds(a);
-      if (
-        r.left < b.left - 0.5 ||
-        r.right > b.right + 0.5 ||
-        r.top < b.top - 0.5 ||
-        r.bottom > b.bottom + 0.5
-      )
-        throw Error("Clipped by panel");
-    }
-  }
+  const clip = visibleBox(el);
+  if (
+    r.left < clip.left - 0.5 ||
+    r.top < clip.top - 0.5 ||
+    r.right > clip.right + 0.5 ||
+    r.bottom > clip.bottom + 0.5
+  )
+    throw Error("Clipped by panel");
   for (const dx of [0.06, 0.5, 0.94])
     for (const dy of [0.06, 0.5, 0.94]) {
       const onTop = hit(r.x + dx * r.width, r.y + dy * r.height);
@@ -129,20 +125,7 @@ export class Screens {
   }
   async stitch(item: Candidate) {
     const el = item.el;
-    const initial = bounds(el);
-    if (initial.width <= innerWidth && initial.height <= innerHeight)
-      throw Error("Fits in viewport");
-    if (
-      [...ancestors(parent(el))].some(
-        (n) =>
-          n !== document.scrollingElement &&
-          n.scrollHeight > n.clientHeight &&
-          /auto|scroll/.test(getComputedStyle(n).overflow),
-      )
-    )
-      throw Error("Nested stitching unavailable");
-    const startX = initial.x + scrollX,
-      startY = initial.y + scrollY;
+    const initial = layoutBox(el);
     let canvas: HTMLCanvasElement | undefined,
       sx = 1,
       sy = 1;
@@ -152,33 +135,24 @@ export class Screens {
         let nextY = initial.height;
         for (let x = 0; x < initial.width; ) {
           this.reset();
-          window.scrollTo({
-            top: Math.max(0, startY + y - 64),
-            left: Math.max(0, startX + x - 16),
-            behavior: "instant",
-          });
+          this.signal.throwIfAborted();
+          revealTile(el, x, y);
           await settle(this.signal);
           checkSource(item);
+          if (!sameBox(initial, layoutBox(el))) throw Error("Layout shifted");
           const r = bounds(el);
-          if (
-            !sameBox(
-              initial,
-              new DOMRect(
-                r.x + scrollX - startX + initial.x,
-                r.y + scrollY - startY + initial.y,
-                r.width,
-                r.height,
-              ),
-            )
-          )
-            throw Error("Layout shifted");
-          const w = Math.min(innerWidth - r.x - x, initial.width - x),
-            h = Math.min(innerHeight - r.y - y, initial.height - y);
+          const clip = visibleBox(el);
+          const w = Math.min(clip.right - r.left - x, initial.width - x),
+            h = Math.min(clip.bottom - r.top - y, initial.height - y);
           const part = new DOMRect(r.x + x, r.y + y, w, h);
           if (!fits(part)) throw Error("Tile unreachable");
           guard(el, part);
           const shot = await this.take(el, []);
+          checkSource(item);
           if (!sameBox(bounds(el), r)) throw Error("Tile moved");
+          guard(el, part);
+          if (canvas && (sx !== shot.width / innerWidth || sy !== shot.height / innerHeight))
+            throw Error("Screenshot scale changed");
           if (!canvas) {
             sx = shot.width / innerWidth;
             sy = shot.height / innerHeight;
@@ -201,8 +175,9 @@ export class Screens {
               dw,
               dh,
             );
-          x += w;
-          nextY = Math.min(nextY, y + h);
+          // Stop at the last output pixel even when CSS dimensions are fractional.
+          x = dx + dw === canvas.width ? initial.width : x + w;
+          if (dy + dh < canvas.height) nextY = Math.min(nextY, y + h);
         }
         y = nextY;
       }

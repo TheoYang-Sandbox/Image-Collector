@@ -211,6 +211,16 @@ test("range, batched crops, manual area and closing the overlay", async (t) => {
   await lib.waitForFunction(() => document.querySelectorAll("article").length === 7);
   assert.match(await lib.locator("article").last().innerText(), /70 × 50/);
 });
+async function onlyStitch(page, click) {
+  await click("settings");
+  await page.locator("#drawer").waitFor({ state: "visible" });
+  for (const box of await page.locator("#methods input:enabled").all())
+    if (!(await box.evaluate((n) => n.parentElement.textContent.includes("Stitched"))))
+      await box.uncheck();
+  assert.equal(await page.locator("#methods input:checked").count(), 1);
+  await click("save");
+  await page.locator("#drawer").waitFor({ state: "hidden" });
+}
 test("stitch a tall target, verify top and bottom pixels and restore scroll", async (t) => {
   const { page, click, idle, shots, library } = await setup(t);
   await page.evaluate(() => {
@@ -226,14 +236,7 @@ test("stitch a tall target, verify top and bottom pixels and restore scroll", as
     document.body.replaceChildren(canvas);
     scrollTo(0, 50);
   });
-  await click("settings");
-  await page.locator("#drawer").waitFor({ state: "visible" });
-  for (const box of await page.locator("#methods input:enabled").all())
-    if (!(await box.evaluate((n) => n.parentElement.textContent.includes("Stitched"))))
-      await box.uncheck();
-  assert.equal(await page.locator("#methods input:checked").count(), 1);
-  await click("save");
-  await page.locator("#drawer").waitFor({ state: "hidden" });
+  await onlyStitch(page, click);
   await click("capture");
   assert.match(await idle(), /1 of 1 saved/);
   assert.equal(await page.evaluate(() => scrollY), 50);
@@ -294,4 +297,72 @@ test("stop after first checkpoint, reopen, retry gaps without duplicating the sa
   assert.equal(await lib.locator("article").count(), 0);
   await lib.getByText("My collection", { exact: true }).click();
   await lib.waitForFunction(() => document.querySelectorAll("article").length === 13);
+});
+
+test("stitch an image inside nested panels, reject missing strips and retry without seams", async (t) => {
+  const { page, click, idle, library } = await setup(t);
+  const expected = await page.evaluate(async () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 339;
+    canvas.height = 289;
+    const ctx = canvas.getContext("2d");
+    const pixels = ctx.createImageData(canvas.width, canvas.height);
+    for (let y = 0; y < canvas.height; y++)
+      for (let x = 0; x < canvas.width; x++)
+        pixels.data.set([x % 256, y % 256, (x + y) % 256, 255], (y * canvas.width + x) * 4);
+    ctx.putImageData(pixels, 0, 0);
+    const img = new Image();
+    img.src = canvas.toDataURL();
+    await img.decode();
+    img.style.cssText = "display:block;width:339px;height:289px";
+    const outer = document.createElement("div"),
+      inner = document.createElement("div");
+    outer.id = "outerPanel";
+    inner.id = "innerPanel";
+    outer.style.cssText = "width:235px;height:119px;overflow:auto;border:4px solid black";
+    inner.style.cssText = "width:200px;height:210px;overflow:clip;border:3px solid white";
+    inner.append(img);
+    outer.append(inner);
+    document.body.replaceChildren(outer);
+    outer.scrollTop = 42;
+    return img.src;
+  });
+  await onlyStitch(page, click);
+  await click("capture");
+  assert.match(await idle(), /0 of 1 saved/);
+  assert.equal(await page.locator("#outerPanel").evaluate((e) => e.scrollTop), 42);
+  await page.locator("#innerPanel").evaluate((e) => {
+    e.style.overflow = "auto";
+    e.scrollTop = 37;
+  });
+  await click("retry");
+  assert.match(await idle(), /1 of 1 saved/);
+  assert.deepEqual(
+    await page.evaluate(() => {
+      const inner = document.querySelector("#innerPanel");
+      return [document.querySelector("#outerPanel").scrollTop, inner.scrollTop, inner.scrollLeft];
+    }),
+    [42, 37, 0],
+  );
+  const lib = await library();
+  await lib.waitForFunction(() => document.querySelector("article img")?.naturalWidth === 339);
+  const matched = await lib.evaluate(async (src) => {
+    const original = new Image();
+    original.src = src;
+    await original.decode();
+    const saved = document.querySelector("article img");
+    if (saved.naturalHeight !== original.naturalHeight) return false;
+    const canvas = document.createElement("canvas");
+    canvas.width = original.naturalWidth;
+    canvas.height = original.naturalHeight;
+    const ctx = canvas.getContext("2d");
+    const read = (img) => {
+      ctx.drawImage(img, 0, 0);
+      return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    };
+    const a = read(original),
+      b = read(saved);
+    return a.every((v, i) => v === b[i]);
+  }, expected);
+  assert.equal(matched, true);
 });

@@ -48,7 +48,7 @@ Each collection preserves page captures in chronological order. Within each capt
 | Page archive | Experimental and off by default. Enable access in Library, then enable the method in Strategies. Reads matching base64 image parts from temporary MHTML, up to 128 MiB. |
 | Original file and page request | Try an extension request without credentials and a page-origin request with same-origin credentials, subject to browser policy. |
 | Decoded pixels | Encode loaded readable pixels as PNG. Animation and metadata may be lost. |
-| Viewport and stitched crops | Use the active tab at display resolution, reusing a stable viewport across crops. Stitch oversized document targets. Nested scrolling panels are unsupported for stitching. |
+| Viewport and stitched crops | Use the active tab at display resolution, reusing a stable viewport across crops. Stitched crops scroll both axes of the page and nested panels to assemble images larger than the visible area. Unreachable tiles leave the image unresolved. |
 
 Discovery includes accessible image elements, responsive and lazy sources, posters, CSS image URLs and pseudo-elements, SVGs, canvas, open shadow roots and same-origin frames. Source alternatives belong to their displayed occurrence. There is no size or decorative-image filter. Cross-origin frame internals, closed roots, virtual lists, infinite feeds, late mutations and sites requiring interaction can leave gaps. Overlap checks sample visible points and cannot detect every obstruction. Uniform samples are flagged, not discarded.
 
@@ -78,6 +78,10 @@ Add a method to the labels, strategy registry and tests. Keep the assessment pat
 The [workflow](.github/workflows/collector.yml) checks lint, core tests, packaging and Windows PowerShell install/rollback tests. A separate job with contents write access publishes `Image-Collector.zip`, `build.json` and `Updater.zip` to `build/development` or `build/stable`. These branches are the updater's trust boundary. Limit write access to trusted maintainers. SHA-256 checks transfer integrity. The updater never executes the downloaded extension or replaces its own scripts.
 
 To reproduce the development package from a clean checkout after `npm ci`, run `npm run package`, `node tools/channel.mjs development`, then `powershell -NoProfile -File tests/updater.ps1` (or use `pwsh`). Maintainers can publish a verified build from the latest pushed commit with `bash tools/publish.sh development`. Use `stable` for main. Keep the extension file list in `updater/Install.ps1` in sync with packaging. Changes to the updater itself require a fresh updater download.
+
+## Changes in 2.0 beta 2
+
+**Stitched crops** now handles images that fit the browser window but overflow a smaller scrolling panel. Keep the tab active while it works. If a previous capture missed images, enable **Stitched crops** in **Strategies** and use **Retry gaps** on the same page and collection. Fixed obstructions, scroll snapping, unsupported transforms or permanently clipped content may still prevent a complete screenshot.
 
 ## Changes in 2.0 beta 1
 
