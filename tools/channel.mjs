@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
-import { zipSync } from "fflate";
+import { unzipSync, zipSync } from "fflate";
 
 const channel = process.argv[2];
 if (!["development", "stable"].includes(channel)) throw Error("Choose development or stable.");
@@ -18,7 +18,10 @@ if (payload.length > 1024 * 1024) throw Error("Channel outgrew the updater proto
 const dir = "artifacts/channel";
 await mkdir(dir, { recursive: true });
 await writeFile(`${dir}/build.json`, payload);
-await writeFile(`${dir}/Image-Collector.zip`, zip);
+await writeFile(
+  `${dir}/Image-Collector.zip`,
+  zipSync({ "Image-Collector": unzipSync(zip) }, { mtime: new Date(2020, 0, 1) }),
+);
 
 const files = {};
 for (const name of await readdir("updater")) {

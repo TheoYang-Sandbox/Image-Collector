@@ -19,8 +19,9 @@ $other = if ($channel -eq 'stable') { 'development' } else { 'stable' }
 try {
     $manual = Join-Path $root 'Manual'
     $directZip = Join-Path $PSScriptRoot '../artifacts/channel/Image-Collector.zip'
-    if ((Get-FileHash -LiteralPath $directZip).Hash -ne $build.sha256) { throw 'Manual ZIP mismatch' }
     [IO.Compression.ZipFile]::ExtractToDirectory($directZip, $manual)
+    if (@(Get-ChildItem -Force -LiteralPath $manual).Count -ne 1) { throw 'Expected one extension folder' }
+    $manual = Join-Path $manual 'Image-Collector'
     Assert-Collector $manual
     Remove-Item -LiteralPath (Join-Path $manual 'manifest.json')
     Expect-Failure { Install-Collector $manual $channel $build } 'incomplete build'

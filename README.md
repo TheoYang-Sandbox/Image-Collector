@@ -4,7 +4,7 @@ Chrome extension for collecting images from a finite, mostly static page. Use th
 
 ## Install in Chrome
 
-[Download Image-Collector.zip](https://github.com/TheoYang-Sandbox/Image-Collector/blob/build/stable/Image-Collector.zip?raw=true) while signed into GitHub. Extract it into a permanent folder. At `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the extracted folder containing **manifest.json** and **background.js**.
+[Download Image-Collector.zip](https://github.com/TheoYang-Sandbox/Image-Collector/blob/build/stable/Image-Collector.zip?raw=true) while signed into GitHub. Extract the ZIP where you want to keep the extension. It creates an `Image-Collector` folder. At `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the extracted folder containing **manifest.json** and **background.js**.
 
 **Missing or unreadable manifest?** If the folder contains `Update.bat`, you opened the installer. Run **Stable.bat** and select the extension folder it prints, normally `%LOCALAPPDATA%\Page Image Collector\Extension`. GitHub's source download also needs a build before Chrome can load it.
 
